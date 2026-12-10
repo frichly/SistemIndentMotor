@@ -1,0 +1,18 @@
+{
+  "name": "AutoIndent Motor - Sistem Pemesanan Indent",
+  "short_name": "AutoIndent",
+  "description": "Aplikasi PWA Sistem Pemesanan dan Kontrol Alokasi Unit Motor",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#18181b",
+  "theme_color": "#dc2626",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%23dc2626'/%3E%3Ccircle cx='140' cy='350' r='64' fill='none' stroke='%23ffffff' stroke-width='28'/%3E%3Ccircle cx='372' cy='350' r='64' fill='none' stroke='%23ffffff' stroke-width='28'/%3E%3Cpath d='M140 350 L205 220 L305 220 L372 350 M305 220 L345 145 L405 145 M205 220 L165 160 L125 160' fill='none' stroke='%23ffffff' stroke-width='28' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

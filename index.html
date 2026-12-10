@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AutoIndent Motor | Sistem Manajemen Indent & Kontrol Alokasi</title>
+    <link rel="manifest" href="manifest.json">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeIn 0.25s ease-out forwards; }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Top Info Banner -->
+    <div class="bg-zinc-950 text-zinc-200 text-xs py-2 px-4 border-b border-red-900/50">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2">
+            <div class="flex items-center gap-2">
+                <span class="inline-block w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
+                <span><strong>Arsitektur Terpisah Aktif:</strong> UI terhubung dengan penyimpanan <code class="bg-zinc-900 px-1.5 py-0.5 rounded text-red-400">database.js</code> &amp; Log Audit CRUD.</span>
+            </div>
+            <button onclick="handleResetDatabase()" class="text-red-400 hover:text-white underline font-medium transition">
+                Reset Data Pabrik
+            </button>
+        </div>
+    </div>
+
+    <!-- Top Navigation Bar (Tampil setelah Login) -->
+    <header id="appHeader" class="hidden bg-zinc-900 text-white shadow-lg sticky top-0 z-30 border-b border-zinc-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <!-- Brand & Logo Motor (Klik kembali ke Katalog Utama) -->
+                <div class="flex items-center gap-3 cursor-pointer" onclick="navigateTo('catalog')" title="Kembali ke Katalog Unit Motor">
+                    <div class="bg-red-600 p-2 rounded-xl shadow-md">
+                        <!-- Logo Motor SVG -->
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <circle cx="5.5" cy="17.5" r="3.5" stroke-width="2"/>
+                            <circle cx="18.5" cy="17.5" r="3.5" stroke-width="2"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.5 17.5L9 11h5l4.5 6.5M14 11l2-4h3M9 11L7 8H5"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <span class="font-bold text-lg tracking-tight">AutoIndent <span class="text-red-500">Motor</span></span>
+                        <span class="hidden sm:inline-block text-[11px] bg-zinc-800 text-red-300 px-2 py-0.5 rounded ml-2 border border-zinc-700">Dealer System</span>
+                    </div>
+                </div>
+
+                <!-- Desktop Menu Links -->
+                <nav class="hidden md:flex items-center space-x-1" id="desktopNav">
+                    <button data-route="dashboard" onclick="navigateTo('dashboard')" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium transition">
+                        Dashboard
+                    </button>
+                    <button data-route="catalog" onclick="navigateTo('catalog')" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium transition">
+                        Katalog &amp; Alokasi Unit
+                    </button>
+                    <button data-route="indent" onclick="navigateTo('indent')" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium transition">
+                        Pemesanan Indent
+                    </button>
+                    <button data-route="track" onclick="navigateTo('track')" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium transition">
+                        Lacak Indent
+                    </button>
+                    <button data-route="database" onclick="navigateTo('database')" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium transition">
+                        Log Data &amp; Audit
+                    </button>
+                </nav>
+
+                <!-- User Info & Logout -->
+                <div class="flex items-center gap-3">
+                    <div class="text-right hidden sm:block">
+                        <p id="navFullName" class="text-sm font-semibold leading-none">User</p>
+                        <span id="navRoleBadge" class="inline-block mt-1 text-[11px] uppercase tracking-wider font-bold px-2 py-0.5 rounded">
+                            Role
+                        </span>
+                    </div>
+                    <button onclick="handleLogout()" class="bg-zinc-800 hover:bg-red-600 text-zinc-200 hover:text-white px-3 py-2 rounded-lg text-sm font-medium transition border border-zinc-700">
+                        Keluar
+                    </button>
+                </div>
+            </div>
+
+            <!-- Mobile Navigation -->
+            <div class="flex md:hidden gap-2 pb-3 overflow-x-auto" id="mobileNav">
+                <button data-route="dashboard" onclick="navigateTo('dashboard')" class="nav-btn-mobile px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap">Dashboard</button>
+                <button data-route="catalog" onclick="navigateTo('catalog')" class="nav-btn-mobile px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap">Katalog Motor</button>
+                <button data-route="indent" onclick="navigateTo('indent')" class="nav-btn-mobile px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap">Pesan Indent</button>
+                <button data-route="track" onclick="navigateTo('track')" class="nav-btn-mobile px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap">Lacak Kode</button>
+                <button data-route="database" onclick="navigateTo('database')" class="nav-btn-mobile px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap">Log Database</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Flash Notifications -->
+        <div id="flashContainer" class="space-y-2 mb-6"></div>
+
+        <!-- ===================================================================
+             VIEW 1: LOGIN PAGE (STANDALONE DENGAN ANIMASI)
+             =================================================================== -->
+        <section id="view-login" class="min-h-[75vh] flex items-center justify-center">
+            <div class="max-w-md w-full bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden animate-fade-in">
+                <div class="bg-zinc-900 px-8 py-6 text-white border-b-4 border-red-600">
+                    <div class="flex items-center gap-3 mb-2">
+                        <div class="bg-red-600 p-2.5 rounded-xl">
+                            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <circle cx="5.5" cy="17.5" r="3.5" stroke-width="2"/>
+                                <circle cx="18.5" cy="17.5" r="3.5" stroke-width="2"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.5 17.5L9 11h5l4.5 6.5M14 11l2-4h3M9 11L7 8H5"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h1 class="text-xl font-bold">AutoIndent <span class="text-red-500">Motor</span></h1>
+                            <p class="text-zinc-400 text-xs">Sistem Pemesanan &amp; Kontrol Alokasi Unit</p>
+                        </div>
+                    </div>
+                </div>
+
+                <form onsubmit="handleLogin(event)" class="p-8 space-y-5">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">Username</label>
+                        <input type="text" id="loginUsername" required placeholder="Masukkan username"
+                            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none transition">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">Password</label>
+                        <input type="password" id="loginPassword" required placeholder="Masukkan password"
+                            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none transition">
+                    </div>
+                    <button type="submit"
+                        class="w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-2.5 rounded-xl shadow-sm transition">
+                        Masuk ke Sistem
+                    </button>
+
+                    <!-- Akun Pengujian -->
+                    <div class="pt-4 border-t border-slate-100">
+                        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Akun Pengujian (Klik untuk isi otomatis):</p>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button type="button" onclick="fillLogin('admin', 'admin123')"
+                                class="text-left p-2 rounded-xl border border-slate-200 hover:border-red-500 hover:bg-red-50 transition">
+                                <span class="block text-xs font-bold text-slate-800">Admin</span>
+                                <span class="block text-[10px] font-mono text-slate-500">admin</span>
+                            </button>
+                            <button type="button" onclick="fillLogin('sales', 'sales123')"
+                                class="text-left p-2 rounded-xl border border-slate-200 hover:border-amber-500 hover:bg-amber-50 transition">
+                                <span class="block text-xs font-bold text-slate-800">Sales</span>
+                                <span class="block text-[10px] font-mono text-slate-500">sales</span>
+                            </button>
+                            <button type="button" onclick="fillLogin('customer', 'user123')"
+                                class="text-left p-2 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50 transition">
+                                <span class="block text-xs font-bold text-slate-800">Customer</span>
+                                <span class="block text-[10px] font-mono text-slate-500">customer</span>
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- ===================================================================
+             VIEW 2: DASHBOARD RINGKASAN
+             =================================================================== -->
+        <section id="view-dashboard" class="hidden space-y-8 animate-fade-in">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl font-bold text-slate-900">Dashboard Sistem Indent Motor</h1>
+                    <p class="text-sm text-slate-500 mt-1">Ringkasan ketersediaan alokasi unit pabrik dan status pesanan konsumen.</p>
+                </div>
+                <div class="flex gap-3">
+                    <button onclick="navigateTo('indent')" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2.5 rounded-xl text-sm font-semibold shadow-sm transition">
+                        + Buat Pesanan Indent
+                    </button>
+                    <button onclick="navigateTo('catalog')" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 px-4 py-2.5 rounded-xl text-sm font-semibold transition">
+                        Lihat Katalog
+                    </button>
+                </div>
+            </div>
+
+            <!-- 4 Kartu Statistik -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                    <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Model Unit Terdaftar</p>
+                    <p id="statTotalModels" class="text-3xl font-bold text-slate-900 mt-2">0</p>
+                    <p class="text-xs text-slate-500 mt-2">Tipe motor dalam katalog</p>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                    <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Total Kuota Alokasi</p>
+                    <p id="statTotalStock" class="text-3xl font-bold text-red-600 mt-2">0</p>
+                    <p class="text-xs text-slate-500 mt-2">Unit siap dipesan indent</p>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                    <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Total Pemesanan Indent</p>
+                    <p id="statTotalTrx" class="text-3xl font-bold text-emerald-600 mt-2">0</p>
+                    <p class="text-xs text-slate-500 mt-2">Transaksi tercatat di database</p>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                    <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Riwayat Audit Data</p>
+                    <p id="statTotalLogs" class="text-3xl font-bold text-zinc-800 mt-2">0</p>
+                    <p class="text-xs text-slate-500 mt-2">Aktivitas Tambah / Edit / Hapus</p>
+                </div>
+            </div>
+
+            <!-- Dua Tabel Ringkasan -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center">
+                        <h2 class="font-bold text-slate-800">Peringatan Kuota Alokasi Menipis</h2>
+                        <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-red-100 text-red-700">Prioritas Pabrik</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
+                                <tr>
+                                    <th class="px-6 py-3">Kode / Tipe Motor</th>
+                                    <th class="px-6 py-3 text-right">Sisa Kuota</th>
+                                    <th class="px-6 py-3 text-right">Batas Min.</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dashboardLowStockBody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center">
+                        <h2 class="font-bold text-slate-800">Transaksi Indent Terbaru</h2>
+                        <button onclick="navigateTo('indent')" class="text-xs font-semibold text-red-600 hover:underline">Semua Pesanan &rarr;</button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
+                                <tr>
+                                    <th class="px-6 py-3">Kode Indent</th>
+                                    <th class="px-6 py-3">Pemesan &amp; Unit</th>
+                                    <th class="px-6 py-3 text-right">Uang Muka (DP)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dashboardRecentTrxBody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================
+             VIEW 3: KATALOG UNIT MOTOR & SUMBER GAMBAR
+             =================================================================== -->
+        <section id="view-catalog" class="hidden space-y-6 animate-fade-in">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl font-bold text-slate-900">Katalog Unit &amp; Alokasi Motor</h1>
+                    <p class="text-sm text-slate-500 mt-1">Setiap unit dilengkapi dengan gambar visual serta keterangan nama file aset gambar.</p>
+                </div>
+                <button id="btnAddMotor" onclick="openModal('addModal')" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2.5 rounded-xl text-sm font-semibold shadow-sm transition self-start md:self-auto">
+                    + Tambah Unit Motor
+                </button>
+            </div>
+
+            <!-- Filter Pencarian & Kategori -->
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row gap-3">
+                <input type="text" id="searchInput" oninput="renderCatalog()" placeholder="Cari kode SKU atau nama motor..."
+                    class="flex-grow px-4 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-red-500 outline-none">
+                <select id="categoryFilter" onchange="renderCatalog()" class="px-4 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-red-500 outline-none">
+                    <option value="">Semua Kategori Motor</option>
+                </select>
+                <button type="button" onclick="resetCatalogFilters()" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-medium text-slate-600 hover:bg-slate-50">
+                    Reset
+                </button>
+            </div>
+
+            <!-- Grid Kartu Unit Motor -->
+            <div id="catalogGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+        </section>
+
+        <!-- ===================================================================
+             VIEW 4: PEMESANAN INDENT & RIWAYAT TRANSAKSI
+             =================================================================== -->
+        <section id="view-indent" class="hidden space-y-8 animate-fade-in">
+            <div>
+                <h1 class="text-2xl font-bold text-slate-900">Formulir Pemesanan Indent &amp; Riwayat Transaksi</h1>
+                <p class="text-sm text-slate-500 mt-1">Sebelum konfirmasi pembayaran disimpan, sistem akan menampilkan Surat Kebijakan Aturan (MoU).</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Form Input Indent -->
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm h-fit">
+                    <h2 class="font-bold text-slate-800 mb-4 pb-3 border-b border-slate-100">Input Data Pemesanan Indent</h2>
+                    <form onsubmit="triggerCheckoutMoU(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Pilih Unit Motor *</label>
+                            <select id="indentMotorId" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-red-500 outline-none">
+                                <option value="">-- Pilih Tipe Motor --</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nama Lengkap Pemesan (Sesuai KTP) *</label>
+                            <input type="text" id="indentCustomerName" required placeholder="Masukkan nama lengkap"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-red-500 outline-none">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nomor KTP / NIK *</label>
+                            <input type="number" id="indentKtp" required placeholder="16 digit NIK KTP"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-red-500 outline-none">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nominal Uang Muka / Booking Fee (Rp) *</label>
+                            <input type="number" id="indentDp" min="1000000" step="500000" value="5000000" required
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-red-500 outline-none">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Catatan Pilihan Warna / Dealer</label>
+                            <textarea id="indentNotes" rows="2" placeholder="Misal: Warna Hitam / Merah, Dealer Cabang Utama"
+                                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-red-500 outline-none"></textarea>
+                        </div>
+
+                        <button type="submit" class="w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-2.5 rounded-xl shadow-sm transition">
+                            Lanjut ke Surat Kebijakan (MoU) &rarr;
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Tabel Riwayat Transaksi Indent -->
+                <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center">
+                        <h2 class="font-bold text-slate-800">Daftar Transaksi Indent Tersimpan</h2>
+                        <span id="trxCountBadge" class="text-xs text-slate-500">Total: 0 pesanan</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
+                                <tr>
+                                    <th class="px-6 py-3">Kode Indent</th>
+                                    <th class="px-6 py-3">Pemesan &amp; Unit</th>
+                                    <th class="px-6 py-3 text-right">Booking Fee</th>
+                                    <th class="px-6 py-3">Status</th>
+                                    <th class="px-6 py-3 text-right">Struk</th>
+                                </tr>
+                            </thead>
+                            <tbody id="indentTableBody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================
+             VIEW 5: LACAK STATUS INDENT
+             =================================================================== -->
+        <section id="view-track" class="hidden space-y-6 animate-fade-in">
+            <div class="max-w-2xl mx-auto bg-white p-8 rounded-2xl border border-slate-200 shadow-sm">
+                <h1 class="text-2xl font-bold text-slate-900 text-center">Lacak Status Pemesanan Indent</h1>
+                <p class="text-sm text-slate-500 text-center mt-1 mb-6">Masukkan Kode Indent yang tertera pada Struk Bukti Pemesanan Anda.</p>
+
+                <div class="flex gap-3 mb-6">
+                    <input type="text" id="trackCodeInput" placeholder="Contoh: IDN-8829"
+                        class="flex-grow px-4 py-3 rounded-xl border border-slate-300 font-mono uppercase text-sm focus:ring-2 focus:ring-red-500 outline-none">
+                    <button onclick="searchIndentCode()" class="bg-red-600 hover:bg-red-700 text-white px-6 py-3 rounded-xl font-semibold text-sm transition">
+                        Lacak Status
+                    </button>
+                </div>
+
+                <div id="trackResultBox" class="hidden bg-slate-50 p-6 rounded-2xl border border-slate-200 space-y-4">
+                    <div class="flex justify-between items-start border-b border-slate-200 pb-4">
+                        <div>
+                            <span id="trackResCode" class="font-mono text-xs font-bold bg-red-600 text-white px-2.5 py-1 rounded">IDN-0000</span>
+                            <h3 id="trackResMotor" class="text-lg font-bold text-slate-900 mt-2">Nama Unit Motor</h3>
+                            <p id="trackResCustomer" class="text-xs text-slate-500">Pemesan: -</p>
+                        </div>
+                        <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">Terdaftar Resmi</span>
+                    </div>
+
+                    <!-- Timeline Progres -->
+                    <div class="space-y-3 text-sm pt-2">
+                        <div class="flex items-center gap-3">
+                            <span class="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold">✓</span>
+                            <div>
+                                <p class="font-semibold text-slate-800">1. Persetujuan MoU &amp; Pembayaran DP Diterima</p>
+                                <p id="trackResDate" class="text-xs text-slate-500">Waktu tercatat di database</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span class="w-6 h-6 rounded-full bg-amber-500 text-white flex items-center justify-center text-xs font-bold">2</span>
+                            <div>
+                                <p class="font-semibold text-slate-800">2. Antrean Alokasi Nomor Rangka Pabrik (Sedang Berjalan)</p>
+                                <p class="text-xs text-slate-500">Estimasi pengiriman unit ke dealer 14 - 21 hari kerja</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================
+             VIEW 6: VERIFIKASI KEBIJAKAN DENGAN AGENT / SALES (JIKA TOLAK MoU)
+             =================================================================== -->
+        <section id="view-verification" class="hidden space-y-6 animate-fade-in">
+            <div class="max-w-2xl mx-auto bg-white p-8 rounded-2xl border-2 border-amber-400 shadow-md">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="bg-amber-100 text-amber-700 p-3 rounded-xl font-bold text-lg">!</div>
+                    <div>
+                        <h1 class="text-xl font-bold text-slate-900">Verifikasi Ketentuan Kebijakan Costumer &amp; Agent/Sales</h1>
+                        <p class="text-xs text-slate-500">Anda memilih untuk tidak menyetujui ketentuan standar secara otomatis.</p>
+                    </div>
+                </div>
+
+                <p class="text-sm text-slate-600 mb-6">
+                    Sesuai prosedur dealer, calon pembeli yang membutuhkan penyesuaian syarat wajib melakukan verifikasi usia dan identitas bersama Agent/Sales resmi sebelum melanjutkan ke katalog atau pembayaran.
+                </p>
+
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Konfirmasi Batas Usia Pemesan *</label>
+                        <select id="verifAgeSelect" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+                            <option value="">-- Pilih Status Usia --</option>
+                            <option value="under17">Di bawah 17 Tahun (Wajib Penjamin / Wali)</option>
+                            <option value="over17">17 Tahun ke Atas (Memiliki KTP &amp; SIM Sah)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nomor Kontak / ID Agent Sales Pendamping *</label>
+                        <input type="text" id="verifSalesContact" placeholder="Masukkan No. HP atau Kode Agent Sales"
+                            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm">
+                    </div>
+                    <div class="pt-4 flex justify-end gap-3">
+                        <button onclick="navigateTo('login')" class="px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-medium text-slate-600">
+                            Kembali ke Login
+                        </button>
+                        <button onclick="completeSalesVerification()" class="px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold">
+                            Selesaikan Verifikasi Bersama Sales
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================
+             VIEW 7: PENYIMPANAN DATA & LOG AUDIT CRUD (DATABASE.JS)
+             =================================================================== -->
+        <section id="view-database" class="hidden space-y-6 animate-fade-in">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl font-bold text-slate-900">Penyimpanan Data &amp; Riwayat Audit Sistem (<code class="text-red-600">database.js</code>)</h1>
+                    <p class="text-sm text-slate-500 mt-1">Seluruh aktivitas penambahan, pengeditan, penghapusan unit, dan transaksi indent tercatat permanen di ruang penyimpanan terpisah.</p>
+                </div>
+                <button onclick="exportDatabaseJSON()" class="bg-zinc-900 hover:bg-zinc-800 text-white px-4 py-2.5 rounded-xl text-sm font-semibold shadow-sm transition">
+                    Unduh Backup Data (.JSON)
+                </button>
+            </div>
+
+            <!-- Tabel Audit Log -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-zinc-900 text-white">
+                    <h2 class="font-bold text-sm">Log Riwayat Perubahan Data (TAMBAH / EDIT / HAPUS / TRANSAKSI)</h2>
+                    <span id="auditLogCount" class="text-xs font-mono text-red-400">0 Catatan</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                            <tr>
+                                <th class="px-6 py-3.5">Waktu</th>
+                                <th class="px-6 py-3.5">Jenis Aksi</th>
+                                <th class="px-6 py-3.5">Objek Data</th>
+                                <th class="px-6 py-3.5">Keterangan Perubahan</th>
+                                <th class="px-6 py-3.5">Oleh User</th>
+                            </tr>
+                        </thead>
+                        <tbody id="auditTableBody" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- =======================================================================
+         MODAL 1: SURAT PERJANJIAN & KEBIJAKAN ATURAN (MoU) - CENTANG & SILANG
+         ======================================================================= -->
+    <div id="mouModal" class="hidden fixed inset-0 bg-zinc-950/75 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-fade-in">
+            <div class="px-6 py-4 bg-zinc-900 text-white border-b-4 border-red-600 flex justify-between items-center">
+                <h3 class="font-bold text-base">Surat Perjanjian &amp; Kebijakan Aturan Indent (MoU)</h3>
+            </div>
+            <div class="p-6 space-y-3 text-sm text-slate-600 max-h-80 overflow-y-auto">
+                <p class="font-bold text-slate-800">PASAL 1: KETENTUAN KONSUMEN &amp; IDENTITAS</p>
+                <p>Pemesan wajib berusia minimal 17 tahun dan menyertakan identitas KTP yang sah untuk pendaftaran faktur kendaraan bermotor.</p>
+                <p class="font-bold text-slate-800">PASAL 2: UANG MUKA (BOOKING FEE) &amp; ALOKASI</p>
+                <p>Uang muka yang dibayarkan akan mengikat kuota antrean unit di pabrik dan diterbitkan Kode Indent resmi pada Struk Bukti Pemesanan.</p>
+                <p class="font-bold text-slate-800">PASAL 3: PERSETUJUAN KEBIJAKAN</p>
+                <p>Klik tombol <strong>Centang (Setuju)</strong> untuk melanjutkan proses, atau klik <strong>Silang (Tolak)</strong> untuk diarahkan ke menu Verifikasi Kebijakan bersama Agent/Sales.</p>
+            </div>
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex justify-between items-center gap-3">
+                <!-- Ikon Silang (Tolak) -->
+                <button type="button" onclick="handleRejectMoU()" class="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-red-300 bg-red-50 hover:bg-red-600 text-red-700 hover:text-white text-sm font-bold transition">
+                    <span>✕</span> Tolak Kebijakan
+                </button>
+                <!-- Ikon Centang (Setuju) -->
+                <button type="button" onclick="handleAcceptMoU()" class="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition">
+                    <span>✓</span> Setuju &amp; Lanjutkan
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =======================================================================
+         MODAL 2: STRUK BUKTI PEMESANAN & KODE INDENT
+         ======================================================================= -->
+    <div id="receiptModal" class="hidden fixed inset-0 bg-zinc-950/75 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden animate-fade-in">
+            <div class="px-6 py-5 bg-emerald-600 text-white text-center">
+                <div class="w-12 h-12 rounded-full bg-white text-emerald-600 font-bold text-xl flex items-center justify-center mx-auto mb-2">✓</div>
+                <h3 class="font-bold text-lg">Struk Bukti Pemesanan Indent</h3>
+                <p class="text-xs text-emerald-100">Data transaksi berhasil disimpan ke database.js</p>
+            </div>
+            <div class="p-6 space-y-3 text-sm">
+                <div class="bg-slate-50 p-4 rounded-xl border border-dashed border-slate-300 space-y-2">
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Kode Indent:</span>
+                        <span id="rcpCode" class="font-mono font-bold text-red-600 text-base">IDN-0000</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Nama Pemesan:</span>
+                        <span id="rcpCustomer" class="font-semibold text-slate-800">-</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Unit Motor:</span>
+                        <span id="rcpMotor" class="font-semibold text-slate-800">-</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Booking Fee (DP):</span>
+                        <span id="rcpDp" class="font-bold text-emerald-600">-</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Waktu Transaksi:</span>
+                        <span id="rcpDate" class="font-mono text-xs text-slate-600">-</span>
+                    </div>
+                </div>
+                <p class="text-xs text-slate-500 text-center">Gunakan Kode Indent di atas untuk memantau progres unit pada menu Lacak Indent.</p>
+                <div class="pt-2 flex gap-2">
+                    <button onclick="closeModal('receiptModal')" class="w-1/2 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-600">
+                        Tutup
+                    </button>
+                    <button onclick="goTrackFromReceipt()" class="w-1/2 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold">
+                        Lacak Kode Ini &rarr;
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =======================================================================
+         MODAL 3 & 4: TAMBAH & EDIT UNIT MOTOR (CRUD)
+         ======================================================================= -->
+    <div id="addModal" class="hidden fixed inset-0 bg-zinc-950/60 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-fade-in">
+            <div class="px-6 py-4 bg-zinc-900 text-white flex justify-between items-center">
+                <h3 class="font-bold">Tambah Unit Motor Baru</h3>
+                <button onclick="closeModal('addModal')" class="text-zinc-400 hover:text-white text-sm font-bold">✕</button>
+            </div>
+            <form onsubmit="handleAddMotorSubmit(event)" class="p-6 space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Kode SKU *</label>
+                        <input type="text" id="addSku" required placeholder="Misal: YMH-XMAX" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Kategori Motor *</label>
+                        <input type="text" id="addCategory" required placeholder="Maxi Scooter / Sport Fairing" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nama Lengkap Unit Motor *</label>
+                    <input type="text" id="addName" required placeholder="Misal: Yamaha XMAX 250 Connected" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm">
+                </div>
+                <div class="grid grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Kuota Alokasi *</label>
+                        <input type="number" id="addStock" min="0" value="5" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Min. Kuota *</label>
+                        <input type="number" id="addMinStock" min="0" value="2" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Harga OTR (Rp) *</label>
+                        <input type="number" id="addPrice" min="0" step="100000" value="40000000" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm">
+                    </div>
+                </div>
+                <div class="pt-3 flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('addModal')" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-medium text-slate-600">Batal</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold">Simpan ke Database</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="editModal" class="hidden fixed inset-0 bg-zinc-950/60 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-fade-in">
+            <div class="px-6 py-4 bg-zinc-900 text-white flex justify-between items-center">
+                <h3 class="font-bold">Edit Data Unit Motor</h3>
+                <button onclick="closeModal('editModal')" class="text-zinc-400 hover:text-white text-sm font-bold">✕</button>
+            </div>
+            <form onsubmit="handleEditMotorSubmit(event)" class="p-6 space-y-4">
+                <input type="hidden" id="editId">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Kode SKU *</label>
+                        <input type="text" id="editSku" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Kategori *</label>
+                        <input type="text" id="editCategory" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nama Motor *</label>
+                    <input type="text" id="editName" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm">
+                </div>
+                <div class="grid grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Kuota Alokasi *</label>
+                        <input type="number" id="editStock" min="0" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Min. Kuota *</label>
+                        <input type="number" id="editMinStock" min="0" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Harga OTR (Rp) *</label>
+                        <input type="number" id="editPrice" min="0" step="100000" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm">
+                    </div>
+                </div>
+                <div class="pt-3 flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('editModal')" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-medium text-slate-600">Batal</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center text-xs text-slate-500 gap-2">
+            <p>AutoIndent Motor &bull; Pemisahan Arsitektur UI &amp; Penyimpanan Data (<code class="text-red-600">database.js</code>)</p>
+            <p>Sistem Informasi Indent Kendaraan Bermotor</p>
+        </div>
+    </footer>
+
+    <!-- MEMUAT FILE PENYIMPANAN DATA TERPISAH -->
+    <script src="database.js"></script>
+
+    <!-- LOGIKA PROSES & ANTARMUKA PENGGUNA -->
+    <script>
+        let currentUser = null;
+        let activeRoute = 'login';
+        let mouContext = 'login'; // 'login' atau 'checkout'
+        let pendingCheckoutPayload = null;
+        let lastCreatedReceiptCode = '';
+
+        function formatRupiah(num) {
+            return 'Rp ' + Math.round(num).toLocaleString('id-ID');
+        }
+
+        function showFlash(message, category = 'info') {
+            const container = document.getElementById('flashContainer');
+            const colors = {
+                success: 'bg-emerald-50 border-emerald-200 text-emerald-800',
+                error: 'bg-red-50 border-red-200 text-red-800',
+                warning: 'bg-amber-50 border-amber-200 text-amber-800',
+                info: 'bg-slate-100 border-slate-300 text-slate-800'
+            };
+            const div = document.createElement('div');
+            div.className = `p-4 rounded-xl border ${colors[category] || colors.info} flex items-center justify-between shadow-sm animate-fade-in`;
+            div.innerHTML = `
+                <span class="text-sm font-medium">${message}</span>
+                <button onclick="this.parentElement.remove()" class="text-xs font-bold opacity-60 hover:opacity-100 ml-4">TUTUP</button>
+            `;
+            container.innerHTML = '';
+            container.appendChild(div);
+        }
+
+        // --- LOGIN & MoU SESUDAH LOGIN ---
+        function fillLogin(u, p) {
+            document.getElementById('loginUsername').value = u;
+            document.getElementById('loginPassword').value = p;
+        }
+
+        function handleLogin(event) {
+            event.preventDefault();
+            const username = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            const users = AutoIndentDB.getUsers();
+
+            if (users[username] && users[username].password === password) {
+                currentUser = users[username];
+                document.getElementById('appHeader').classList.remove('hidden');
+                document.getElementById('navFullName').textContent = currentUser.full_name;
+                
+                const badge = document.getElementById('navRoleBadge');
+                badge.textContent = `Role: ${currentUser.role}`;
+                badge.className = 'inline-block mt-1 text-[11px] uppercase tracking-wider font-bold px-2 py-0.5 rounded bg-red-600/20 text-red-300 border border-red-500/30';
+
+                // Momen 1 MoU: Muncul sesudah login sebelum masuk ke katalog
+                mouContext = 'login';
+                openModal('mouModal');
+            } else {
+                showFlash('Username atau password tidak sesuai.', 'error');
+            }
+        }
+
+        function handleLogout() {
+            currentUser = null;
+            document.getElementById('appHeader').classList.add('hidden');
+            document.getElementById('loginUsername').value = '';
+            document.getElementById('loginPassword').value = '';
+            showFlash('Anda telah keluar dari sistem.', 'info');
+            navigateTo('login');
+        }
+
+        // --- PERSETUJUAN / PENOLAKAN MoU (CENTANG & SILANG) ---
+        function handleAcceptMoU() {
+            closeModal('mouModal');
+            if (mouContext === 'login') {
+                showFlash(`Kebijakan disetujui. Selamat datang, ${currentUser.full_name}!`, 'success');
+                navigateTo('catalog');
+            } else if (mouContext === 'checkout' && pendingCheckoutPayload) {
+                const res = AutoIndentDB.createIndentTransaction(pendingCheckoutPayload, currentUser.username);
+                pendingCheckoutPayload = null;
+                if (res.success) {
+                    displayReceipt(res.data);
+                    renderIndentPage();
+                } else {
+                    showFlash(res.message, 'error');
+                }
+            }
+        }
+
+        function handleRejectMoU() {
+            closeModal('mouModal');
+            showFlash('Anda menolak kebijakan standar. Silakan selesaikan verifikasi bersama Agent/Sales.', 'warning');
+            navigateTo('verification');
+        }
+
+        function completeSalesVerification() {
+            const age = document.getElementById('verifAgeSelect').value;
+            const contact = document.getElementById('verifSalesContact').value.trim();
+            if (!age || !contact) {
+                showFlash('Harap lengkapi konfirmasi usia dan nomor kontak Agent/Sales.', 'error');
+                return;
+            }
+            if (age === 'under17') {
+                showFlash('Pemesan di bawah 17 tahun wajib didampingi wali yang memiliki KTP sah.', 'warning');
+                return;
+            }
+            showFlash('Verifikasi bersama Agent/Sales berhasil dikonfirmasi.', 'success');
+            navigateTo('catalog');
+        }
+
+        // --- NAVIGASI HALAMAN ---
+        function navigateTo(route) {
+            if (!currentUser && route !== 'login') route = 'login';
+            activeRoute = route;
+
+            ['login', 'dashboard', 'catalog', 'indent', 'track', 'verification', 'database'].forEach(v => {
+                document.getElementById(`view-${v}`).classList.add('hidden');
+            });
+            document.getElementById(`view-${route}`).classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const isActive = btn.dataset.route === route;
+                btn.className = isActive
+                    ? 'nav-btn px-3 py-2 rounded-lg text-sm font-medium transition bg-red-600 text-white'
+                    : 'nav-btn px-3 py-2 rounded-lg text-sm font-medium transition text-zinc-300 hover:bg-zinc-800 hover:text-white';
+            });
+
+            if (route === 'dashboard') renderDashboard();
+            if (route === 'catalog') {
+                populateCategoryFilter();
+                renderCatalog();
+            }
+            if (route === 'indent') renderIndentPage();
+            if (route === 'database') renderAuditLogs();
+        }
+
+        // --- RENDER DASHBOARD ---
+        function renderDashboard() {
+            const motors = AutoIndentDB.getMotors();
+            const trxs = AutoIndentDB.getTransactions();
+            const logs = AutoIndentDB.getAuditLogs();
+
+            document.getElementById('statTotalModels').textContent = motors.length;
+            document.getElementById('statTotalStock').textContent = motors.reduce((s, m) => s + m.stock, 0);
+            document.getElementById('statTotalTrx').textContent = trxs.length;
+            document.getElementById('statTotalLogs').textContent = logs.length;
+
+            const lowMotors = motors.filter(m => m.stock <= m.min_stock);
+            const lowBody = document.getElementById('dashboardLowStockBody');
+            lowBody.innerHTML = lowMotors.length === 0
+                ? `<tr><td colspan="3" class="px-6 py-6 text-center text-slate-400">Seluruh kuota alokasi motor dalam batas aman.</td></tr>`
+                : lowMotors.map(m => `
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-6 py-3.5">
+                            <span class="font-mono text-xs text-red-600 font-bold">${m.sku}</span>
+                            <p class="font-medium text-slate-800">${m.name}</p>
+                        </td>
+                        <td class="px-6 py-3.5 text-right font-bold text-red-600">${m.stock} Unit</td>
+                        <td class="px-6 py-3.5 text-right text-slate-500">${m.min_stock} Unit</td>
+                    </tr>
+                `).join('');
+
+            const recentBody = document.getElementById('dashboardRecentTrxBody');
+            recentBody.innerHTML = trxs.slice(0, 5).map(t => `
+                <tr class="hover:bg-slate-50">
+                    <td class="px-6 py-3.5 font-mono text-xs font-bold text-red-600">${t.indent_code}</td>
+                    <td class="px-6 py-3.5">
+                        <p class="font-medium text-slate-800">${t.customer_name}</p>
+                        <span class="text-xs text-slate-500">${t.motor_name}</span>
+                    </td>
+                    <td class="px-6 py-3.5 text-right font-bold text-emerald-600">${formatRupiah(t.dp_amount)}</td>
+                </tr>
+            `).join('');
+        }
+
+        // --- RENDER KATALOG MOTOR & CRUD ---
+        function populateCategoryFilter() {
+            const motors = AutoIndentDB.getMotors();
+            const select = document.getElementById('categoryFilter');
+            const current = select.value;
+            const cats = [...new Set(motors.map(m => m.category))].sort();
+            select.innerHTML = `<option value="">Semua Kategori Motor</option>` +
+                cats.map(c => `<option value="${c}" ${c === current ? 'selected' : ''}>${c}</option>`).join('');
+        }
+
+        function resetCatalogFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('categoryFilter').value = '';
+            renderCatalog();
+        }
+
+        function renderCatalog() {
+            const q = document.getElementById('searchInput').value.toLowerCase().trim();
+            const cat = document.getElementById('categoryFilter').value;
+            const motors = AutoIndentDB.getMotors().filter(m => {
+                const matchText = !q || m.sku.toLowerCase().includes(q) || m.name.toLowerCase().includes(q);
+                const matchCat = !cat || m.category === cat;
+                return matchText && matchCat;
+            });
+
+            const isAdmin = currentUser && currentUser.role === 'admin';
+            document.getElementById('btnAddMotor').style.display = isAdmin ? 'inline-block' : 'none';
+
+            const grid = document.getElementById('catalogGrid');
+            if (motors.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center py-12 text-slate-400 bg-white rounded-2xl border border-slate-200">Tidak ada unit motor yang sesuai filter.</div>`;
+                return;
+            }
+
+            grid.innerHTML = motors.map(m => `
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+                    <div class="p-3 bg-zinc-900 border-b border-zinc-800">
+                        <img src="${m.image_src}" alt="${m.name}" class="w-full h-36 object-cover rounded-lg">
+                        <p class="text-[11px] font-mono text-zinc-400 mt-2">File Gambar: <span class="text-red-400">assets/img/${m.image_name}</span></p>
+                    </div>
+                    <div class="p-5 flex-grow flex flex-col justify-between space-y-4">
+                        <div>
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="font-mono text-xs font-bold text-red-600">${m.sku}</span>
+                                <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-xs font-medium">${m.category}</span>
+                            </div>
+                            <h3 class="font-bold text-slate-900 text-base">${m.name}</h3>
+                            <p class="text-lg font-bold text-red-600 mt-1">${formatRupiah(m.price)}</p>
+                            <p class="text-xs text-slate-500 mt-1">Kuota Alokasi Pabrik: <strong class="${m.stock <= m.min_stock ? 'text-red-600' : 'text-emerald-600'}">${m.stock} Unit</strong></p>
+                        </div>
+
+                        <div class="space-y-2 pt-2 border-t border-slate-100">
+                            <button onclick="selectMotorForIndent(${m.id})" class="w-full bg-red-600 hover:bg-red-700 text-white py-2 rounded-xl text-sm font-semibold transition">
+                                Pesan Indent Unit Ini
+                            </button>
+                            ${isAdmin ? `
+                            <div class="grid grid-cols-2 gap-2">
+                                <button onclick="openEditMotorModal(${m.id})" class="py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700">Edit Data</button>
+                                <button onclick="handleDeleteMotor(${m.id})" class="py-1.5 rounded-lg border border-red-200 hover:bg-red-50 text-xs font-semibold text-red-600">Hapus Unit</button>
+                            </div>` : ''}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function handleAddMotorSubmit(event) {
+            event.preventDefault();
+            const res = AutoIndentDB.addMotor({
+                sku: document.getElementById('addSku').value.trim().toUpperCase(),
+                category: document.getElementById('addCategory').value.trim(),
+                name: document.getElementById('addName').value.trim(),
+                stock: parseInt(document.getElementById('addStock').value, 10) || 0,
+                min_stock: parseInt(document.getElementById('addMinStock').value, 10) || 0,
+                price: parseFloat(document.getElementById('addPrice').value) || 0
+            }, currentUser.username);
+
+            closeModal('addModal');
+            if (res.success) {
+                event.target.reset();
+                populateCategoryFilter();
+                renderCatalog();
+                showFlash(`Unit '${res.data.name}' berhasil ditambahkan dan dicatat di Log Audit.`, 'success');
+            } else {
+                showFlash(res.message, 'error');
+            }
+        }
+
+        function openEditMotorModal(id) {
+            const m = AutoIndentDB.getMotors().find(item => item.id === id);
+            if (!m) return;
+            document.getElementById('editId').value = m.id;
+            document.getElementById('editSku').value = m.sku;
+            document.getElementById('editCategory').value = m.category;
+            document.getElementById('editName').value = m.name;
+            document.getElementById('editStock').value = m.stock;
+            document.getElementById('editMinStock').value = m.min_stock;
+            document.getElementById('editPrice').value = m.price;
+            openModal('editModal');
+        }
+
+        function handleEditMotorSubmit(event) {
+            event.preventDefault();
+            const id = parseInt(document.getElementById('editId').value, 10);
+            const res = AutoIndentDB.updateMotor(id, {
+                sku: document.getElementById('editSku').value.trim().toUpperCase(),
+                category: document.getElementById('editCategory').value.trim(),
+                name: document.getElementById('editName').value.trim(),
+                stock: parseInt(document.getElementById('editStock').value, 10) || 0,
+                min_stock: parseInt(document.getElementById('editMinStock').value, 10) || 0,
+                price: parseFloat(document.getElementById('editPrice').value) || 0
+            }, currentUser.username);
+
+            closeModal('editModal');
+            if (res.success) {
+                populateCategoryFilter();
+                renderCatalog();
+                showFlash(`Perubahan unit '${res.data.name}' disimpan dan dicatat di Log Audit.`, 'success');
+            } else {
+                showFlash(res.message, 'error');
+            }
+        }
+
+        function handleDeleteMotor(id) {
+            const m = AutoIndentDB.getMotors().find(item => item.id === id);
+            if (!m) return;
+            if (confirm(`Hapus permanen unit '${m.name}' dari penyimpanan? Riwayat penghapusan akan dicatat di Log Audit.`)) {
+                const res = AutoIndentDB.deleteMotor(id, currentUser.username);
+                if (res.success) {
+                    populateCategoryFilter();
+                    renderCatalog();
+                    showFlash(`Unit '${m.name}' berhasil dihapus.`, 'warning');
+                }
+            }
+        }
+
+        // --- PEMESANAN INDENT & STRUK BUKTI ---
+        function selectMotorForIndent(motorId) {
+            navigateTo('indent');
+            document.getElementById('indentMotorId').value = motorId;
+        }
+
+        function renderIndentPage() {
+            const motors = AutoIndentDB.getMotors();
+            const select = document.getElementById('indentMotorId');
+            select.innerHTML = `<option value="">-- Pilih Tipe Motor --</option>` +
+                motors.map(m => `<option value="${m.id}">[${m.sku}] ${m.name} - ${formatRupiah(m.price)} (Kuota: ${m.stock})</option>`).join('');
+
+            const trxs = AutoIndentDB.getTransactions();
+            document.getElementById('trxCountBadge').textContent = `Total: ${trxs.length} pesanan`;
+
+            const tbody = document.getElementById('indentTableBody');
+            tbody.innerHTML = trxs.map(t => `
+                <tr class="hover:bg-slate-50">
+                    <td class="px-6 py-3.5 font-mono text-xs font-bold text-red-600">${t.indent_code}</td>
+                    <td class="px-6 py-3.5">
+                        <p class="font-semibold text-slate-800">${t.customer_name}</p>
+                        <span class="text-xs text-slate-500">${t.motor_name}</span>
+                    </td>
+                    <td class="px-6 py-3.5 text-right font-bold text-emerald-600">${formatRupiah(t.dp_amount)}</td>
+                    <td class="px-6 py-3.5"><span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">${t.status}</span></td>
+                    <td class="px-6 py-3.5 text-right">
+                        <button onclick="openReceiptByCode('${t.indent_code}')" class="text-xs font-bold text-red-600 hover:underline">Lihat Struk</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function triggerCheckoutMoU(event) {
+            event.preventDefault();
+            pendingCheckoutPayload = {
+                motor_id: parseInt(document.getElementById('indentMotorId').value, 10),
+                customer_name: document.getElementById('indentCustomerName').value.trim(),
+                ktp_number: document.getElementById('indentKtp').value.trim(),
+                dp_amount: parseFloat(document.getElementById('indentDp').value) || 0,
+                notes: document.getElementById('indentNotes').value.trim()
+            };
+            // Momen 2 MoU: Muncul sebelum konfirmasi bayaran & penerbitan struk
+            mouContext = 'checkout';
+            openModal('mouModal');
+        }
+
+        function displayReceipt(trx) {
+            lastCreatedReceiptCode = trx.indent_code;
+            document.getElementById('rcpCode').textContent = trx.indent_code;
+            document.getElementById('rcpCustomer').textContent = trx.customer_name;
+            document.getElementById('rcpMotor').textContent = trx.motor_name;
+            document.getElementById('rcpDp').textContent = formatRupiah(trx.dp_amount);
+            document.getElementById('rcpDate').textContent = trx.created_at;
+            openModal('receiptModal');
+        }
+
+        function openReceiptByCode(code) {
+            const trx = AutoIndentDB.getTransactions().find(t => t.indent_code === code);
+            if (trx) displayReceipt(trx);
+        }
+
+        function goTrackFromReceipt() {
+            closeModal('receiptModal');
+            navigateTo('track');
+            document.getElementById('trackCodeInput').value = lastCreatedReceiptCode;
+            searchIndentCode();
+        }
+
+        // --- LACAK KODE INDENT ---
+        function searchIndentCode() {
+            const code = document.getElementById('trackCodeInput').value.trim().toUpperCase();
+            const box = document.getElementById('trackResultBox');
+            if (!code) {
+                showFlash('Masukkan Kode Indent terlebih dahulu.', 'error');
+                return;
+            }
+            const trx = AutoIndentDB.getTransactions().find(t => t.indent_code === code);
+            if (!trx) {
+                box.classList.add('hidden');
+                showFlash(`Kode Indent '${code}' tidak ditemukan dalam penyimpanan.`, 'error');
+                return;
+            }
+            document.getElementById('trackResCode').textContent = trx.indent_code;
+            document.getElementById('trackResMotor').textContent = `${trx.motor_name} (${trx.motor_sku})`;
+            document.getElementById('trackResCustomer').textContent = `Pemesan: ${trx.customer_name} | DP: ${formatRupiah(trx.dp_amount)}`;
+            document.getElementById('trackResDate').textContent = `Tercatat pada: ${trx.created_at}`;
+            box.classList.remove('hidden');
+        }
+
+        // --- LOG AUDIT PENYIMPANAN DATA ---
+        function renderAuditLogs() {
+            const logs = AutoIndentDB.getAuditLogs();
+            document.getElementById('auditLogCount').textContent = `${logs.length} Catatan Tersimpan`;
+
+            const tbody = document.getElementById('auditTableBody');
+            tbody.innerHTML = logs.map(l => {
+                let badgeClass = 'bg-slate-100 text-slate-700';
+                if (l.action === 'TAMBAH') badgeClass = 'bg-emerald-100 text-emerald-700';
+                if (l.action === 'EDIT') badgeClass = 'bg-amber-100 text-amber-800';
+                if (l.action === 'HAPUS') badgeClass = 'bg-red-100 text-red-700';
+                if (l.action === 'TRANSAKSI') badgeClass = 'bg-indigo-100 text-indigo-700';
+
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-6 py-3.5 font-mono text-xs text-slate-500 whitespace-nowrap">${l.timestamp}</td>
+                        <td class="px-6 py-3.5"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${badgeClass}">${l.action}</span></td>
+                        <td class="px-6 py-3.5 font-semibold text-slate-800">${l.target}</td>
+                        <td class="px-6 py-3.5 text-xs text-slate-600">${l.detail}</td>
+                        <td class="px-6 py-3.5 font-mono text-xs text-slate-700">${l.actor}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function exportDatabaseJSON() {
+            const dump = {
+                exported_at: new Date().toISOString(),
+                motors: AutoIndentDB.getMotors(),
+                transactions: AutoIndentDB.getTransactions(),
+                audit_logs: AutoIndentDB.getAuditLogs()
+            };
+            const blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'backup_autoindent_database.json';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function handleResetDatabase() {
+            AutoIndentDB.resetAll(currentUser ? currentUser.username : 'system');
+            showFlash('Seluruh penyimpanan data berhasil dikembalikan ke pengaturan awal.', 'info');
+            if (currentUser) navigateTo(activeRoute);
+        }
+
+        function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    </script>
+    <!-- Registrasi Service Worker PWA -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js');
+            });
+        }
+    </script>
+</body>
+</html>
