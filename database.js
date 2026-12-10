@@ -1,25 +1,25 @@
 /**
  * ============================================================================
- * DATABASE.JS - PENYIMPANAN DATA & LOG AUDIT TERPISAH (AUTOINDENT MOTOR)
- * Menyimpan: Master Unit Motor, Transaksi Indent, dan Riwayat Edit/Hapus/Tambah
+ * DATABASE.JS (v2.0 - RBAC ENFORCED)
+ * Penyimpanan Data Terpisah & Validasi Hak Akses Aktor (Admin, Sales, Customer)
  * ============================================================================
  */
 
 const AutoIndentDB = (() => {
     const KEYS = {
-        MOTORS: 'autoindent_db_motors_v1',
-        TRANSACTIONS: 'autoindent_db_transactions_v1',
-        AUDIT_LOGS: 'autoindent_db_audit_logs_v1'
+        MOTORS: 'autoindent_db_motors_v2',
+        TRANSACTIONS: 'autoindent_db_transactions_v2',
+        AUDIT_LOGS: 'autoindent_db_audit_logs_v2'
     };
 
-    // Data Akun Pengguna (Admin, Sales/Agent, Customer)
+    // Daftar Aktor & Hak Akses Resmi
     const USERS = {
         admin: { username: 'admin', password: 'admin123', role: 'admin', full_name: 'Administrator Dealer' },
         sales: { username: 'sales', password: 'sales123', role: 'sales', full_name: 'Agent & Sales Resmi' },
         customer: { username: 'customer', password: 'user123', role: 'customer', full_name: 'Calon Pembeli Indent' }
     };
 
-    // Generator Ilustrasi Gambar Motor SVG (Menjamin gambar selalu tampil tanpa tautan rusak)
+    // Generator Ilustrasi Gambar Motor SVG
     function generateMotorSVG(type, accentColor) {
         const svg = `
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 160" width="320" height="160">
@@ -36,7 +36,7 @@ const AutoIndentDB = (() => {
         return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg.trim());
     }
 
-    // Data Awal Unit Motor (Lengkap dengan Nama File Gambar & Sumber Visual)
+    // Data Awal Katalog Motor
     const DEFAULT_MOTORS = [
         {
             id: 1,
@@ -101,20 +101,20 @@ const AutoIndentDB = (() => {
             dp_amount: 5000000,
             status: 'Proses Alokasi Pabrik',
             notes: 'Warna Hitam Doff, DP Transfer Lunas',
-            created_by: 'sales',
+            created_by: 'customer',
             created_at: '2026-12-10 09:30'
         }
     ];
 
-    // Data Awal Log Audit Penyimpanan
+    // Data Awal Log Audit
     const DEFAULT_AUDIT_LOGS = [
         {
             id: 1,
             action: 'INISIALISASI',
-            target: 'Sistem Database',
-            detail: 'Memuat 4 unit katalog motor dan 1 transaksi indent awal ke ruang penyimpanan.',
+            target: 'Database v2.0 (RBAC)',
+            detail: 'Sistem penyimpanan siap dengan validasi hak akses terpisah untuk Admin, Sales, dan Customer.',
             actor: 'system',
-            timestamp: '2026-12-10 08:00'
+            timestamp: '2026-12-11 00:15:00'
         }
     ];
 
@@ -124,7 +124,6 @@ const AutoIndentDB = (() => {
         return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
     }
 
-    // Inisialisasi Penyimpanan
     function init() {
         if (!localStorage.getItem(KEYS.MOTORS)) {
             localStorage.setItem(KEYS.MOTORS, JSON.stringify(DEFAULT_MOTORS));
@@ -137,40 +136,46 @@ const AutoIndentDB = (() => {
         }
     }
 
-    // Mencatat Setiap Perubahan Data (Tambah, Edit, Hapus, Transaksi)
     function recordAudit(action, target, detail, actor) {
         const logs = getAuditLogs();
         const newLog = {
             id: logs.length ? Math.max(...logs.map(l => l.id)) + 1 : 1,
-            action: action, // 'TAMBAH', 'EDIT', 'HAPUS', 'TRANSAKSI'
+            action: action,
             target: target,
             detail: detail,
-            actor: actor || 'unknown',
+            actor: actor || 'anonim',
             timestamp: getTimestamp()
         };
         logs.unshift(newLog);
         localStorage.setItem(KEYS.AUDIT_LOGS, JSON.stringify(logs));
     }
 
-    // --- OPERASI READ ---
-    function getUsers() {
-        return USERS;
+    // Penjaga Hak Akses Langsung di Lapisan Database
+    function verifyRole(actor, allowedRoles, actionName) {
+        const user = USERS[actor];
+        if (!user || !allowedRoles.includes(user.role)) {
+            recordAudit(
+                'AKSES_DITOLAK',
+                actionName,
+                `Percobaan operasi '${actionName}' oleh aktor '${actor || 'anonim'}' ditolak oleh sistem keamanan database.`,
+                actor || 'anonim'
+            );
+            return false;
+        }
+        return true;
     }
 
-    function getMotors() {
-        return JSON.parse(localStorage.getItem(KEYS.MOTORS)) || [];
-    }
+    // --- READ ---
+    function getUsers() { return USERS; }
+    function getMotors() { return JSON.parse(localStorage.getItem(KEYS.MOTORS)) || []; }
+    function getTransactions() { return JSON.parse(localStorage.getItem(KEYS.TRANSACTIONS)) || []; }
+    function getAuditLogs() { return JSON.parse(localStorage.getItem(KEYS.AUDIT_LOGS)) || []; }
 
-    function getTransactions() {
-        return JSON.parse(localStorage.getItem(KEYS.TRANSACTIONS)) || [];
-    }
-
-    function getAuditLogs() {
-        return JSON.parse(localStorage.getItem(KEYS.AUDIT_LOGS)) || [];
-    }
-
-    // --- OPERASI CREATE, UPDATE, DELETE MASTER MOTOR ---
+    // --- CREATE, UPDATE, DELETE (HANYA ADMIN) ---
     function addMotor(motorData, actor) {
+        if (!verifyRole(actor, ['admin'], 'Tambah Unit Motor')) {
+            return { success: false, message: 'Akses Ditolak Database: Hanya Admin yang dapat menambah unit motor.' };
+        }
         const motors = getMotors();
         if (motors.some(m => m.sku === motorData.sku)) {
             return { success: false, message: `Kode SKU '${motorData.sku}' sudah terdaftar.` };
@@ -195,13 +200,16 @@ const AutoIndentDB = (() => {
         recordAudit(
             'TAMBAH',
             `[${newMotor.sku}] ${newMotor.name}`,
-            `Menambahkan unit baru kategori ${newMotor.category} dengan stok alokasi ${newMotor.stock} unit & gambar ${fileName}.`,
+            `Menambahkan unit baru kategori ${newMotor.category} (Kuota: ${newMotor.stock} unit, Gambar: ${fileName}).`,
             actor
         );
         return { success: true, data: newMotor };
     }
 
     function updateMotor(id, updatedData, actor) {
+        if (!verifyRole(actor, ['admin'], 'Edit Unit Motor')) {
+            return { success: false, message: 'Akses Ditolak Database: Hanya Admin yang dapat mengubah data unit.' };
+        }
         const motors = getMotors();
         const idx = motors.findIndex(m => m.id === id);
         if (idx === -1) return { success: false, message: 'Data motor tidak ditemukan.' };
@@ -225,13 +233,16 @@ const AutoIndentDB = (() => {
         recordAudit(
             'EDIT',
             `[${motors[idx].sku}] ${motors[idx].name}`,
-            `Mengubah data unit (Stok: ${oldMotor.stock} -> ${motors[idx].stock}, Harga: Rp ${oldMotor.price.toLocaleString('id-ID')} -> Rp ${motors[idx].price.toLocaleString('id-ID')}).`,
+            `Mengubah data unit (Kuota: ${oldMotor.stock} -> ${motors[idx].stock}, Harga: Rp ${oldMotor.price.toLocaleString('id-ID')} -> Rp ${motors[idx].price.toLocaleString('id-ID')}).`,
             actor
         );
         return { success: true, data: motors[idx] };
     }
 
     function deleteMotor(id, actor) {
+        if (!verifyRole(actor, ['admin'], 'Hapus Unit Motor')) {
+            return { success: false, message: 'Akses Ditolak Database: Hanya Admin yang dapat menghapus unit.' };
+        }
         const motors = getMotors();
         const target = motors.find(m => m.id === id);
         if (!target) return { success: false, message: 'Data motor tidak ditemukan.' };
@@ -248,8 +259,11 @@ const AutoIndentDB = (() => {
         return { success: true };
     }
 
-    // --- OPERASI TRANSAKSI INDENT ---
+    // --- TRANSAKSI INDENT (HANYA CUSTOMER & ADMIN; SALES DILARANG) ---
     function createIndentTransaction(payload, actor) {
+        if (!verifyRole(actor, ['admin', 'customer'], 'Pemesanan Indent')) {
+            return { success: false, message: 'Akses Ditolak Database: Aktor Sales tidak memiliki wewenang membuat pemesanan.' };
+        }
         const motors = getMotors();
         const motorIdx = motors.findIndex(m => m.id === payload.motor_id);
         if (motorIdx === -1) return { success: false, message: 'Unit motor tidak valid.' };
@@ -290,8 +304,9 @@ const AutoIndentDB = (() => {
         return { success: true, data: newTrx };
     }
 
-    // Reset ke Data Awal
+    // --- RESET DATABASE (HANYA ADMIN) ---
     function resetAll(actor) {
+        if (!verifyRole(actor, ['admin'], 'Reset Seluruh Database')) return;
         localStorage.setItem(KEYS.MOTORS, JSON.stringify(DEFAULT_MOTORS));
         localStorage.setItem(KEYS.TRANSACTIONS, JSON.stringify(DEFAULT_TRANSACTIONS));
         localStorage.setItem(KEYS.AUDIT_LOGS, JSON.stringify(DEFAULT_AUDIT_LOGS));
