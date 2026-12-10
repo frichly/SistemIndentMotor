@@ -1,4 +1,4 @@
-const CACHE_NAME = 'autoindent-pwa-v1';
+const CACHE_NAME = 'autoindent-pwa-v2';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -6,7 +6,6 @@ const ASSETS_TO_CACHE = [
   './manifest.json'
 ];
 
-// Instalasi Service Worker & Simpan Aset Dasar
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS_TO_CACHE))
@@ -14,7 +13,6 @@ self.addEventListener('install', (event) => {
   self.skipWaiting();
 });
 
-// Pembersihan Cache Lama Saat Ada Pembaruan
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
@@ -24,7 +22,6 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Strategi Network-First (Selalu ambil versi terbaru jika online, pakai cache jika offline)
 self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(event.request)
